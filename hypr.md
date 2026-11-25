@@ -2,7 +2,7 @@
 # #######################################################################################
 #                                                                                       #
 #   Hyprland                                                                            #
-#   Version: 0.57.0                                                                     #
+#   Version: 0.57.2                                                                     #
 #                                                                                       #
 # #######################################################################################
 ```
@@ -230,22 +230,26 @@ nano ~/.config/waybar/config.jsonc
     "spacing": 4,
     "modules-left": ["hyprland/workspaces"],
     "modules-center": ["clock", "clock#date"],
-    "modules-right": ["cpu", "memory", "temperature", "pulseaudio", "network", "hyprland/language", "tray"],
+    "modules-right": ["cpu", "memory", "temperature", "pulseaudio", "bluetooth", "network", "hyprland/language", "tray"],
 
     "hyprland/workspaces": {
         "disable-scroll": true,
         "all-outputs": true,
         "format": "{name}",
-        "on-click": "activate"
+        "on-click": "activate",
+	"tooltip": false
     },
 
     "clock": {
-        "format": "{:%H:%M}",
+        "interval": 1,
+	"timezone": "Europe/Moscow",
+        "format": "{:%H:%M:%S}",
         "tooltip": false
     },
 
     "clock#date": {
-        "format": "{:%d.%m}"
+        "format": "{:%d·%m·%Y}",
+        "tooltip": false
     },
 
     "tray": {
@@ -256,28 +260,30 @@ nano ~/.config/waybar/config.jsonc
         "format": "{}",
         "format-en": "EN",
         "format-ru": "RU",
-        "keyboard-name": "kingston-hyperx-alloy-fps-pro-mechanical-gaming-keyboard",
-        "on-click": "hyprctl switchxkblayout kingston-hyperx-alloy-fps-pro-mechanical-gaming-keyboard next"
+        "keyboard-name": "sino-wealth",
+        "on-click": "hyprctl switchxkblayout sino-wealth next"
     },
 
     "memory": {
-        "interval": 2,
-        "format": "{used:4.1f}/{total:0.0f}G 󰾆"
+        "interval": 1,
+        "format": "{used:4.1f}/{total:0.0f}G 󰾆",
+	"tooltip": false
     },
 
     "temperature": {
-        "thermal-zone": 1,
-        "format": "{temperatureC}°C "
+        "thermal-zone": 0,
+        "format": "{temperatureC}°C ",
+	"tooltip": false
     },
 
     "cpu": {
-        "interval": 2,
+        "interval": 1,
         "format": "{usage:3}% 󰍛"
     },
 
     "pulseaudio": {
         "format": "{volume}% 󰕾",
-        "format-muted": "󰝟",
+        "format-muted": "󰕾",
         "scroll-step": 2,
         "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
     },
@@ -288,7 +294,18 @@ nano ~/.config/waybar/config.jsonc
         "format-linked": "󰖟",
         "format-disconnected": "󰖟",
         "tooltip": true,
-        "tooltip-format": "{ifname}\n{ipaddr}"
+        "tooltip-format": "{ifname}\n{ipaddr}",
+	"on-click": "bash -c 'if [ \"$(nmcli networking)\" = \"enabled\" ]; then nmcli networking off; else nmcli networking on; fi'"
+    },
+
+    "bluetooth": {
+        "format": "",
+        "format-on": "",
+        "format-off": "",
+        "tooltip": true,
+        "tooltip-format": "{controller_alias}",
+        "tooltip-format-connected": "{controller_alias}\n{device_alias}",
+        "on-click": "bash -c 'if bluetoothctl show | grep -q \"Powered: yes\"; then bluetoothctl power off; else bluetoothctl power on; fi'"
     }
 }
 ```
@@ -300,6 +317,12 @@ hyprctl devices
 ```
 
 - ищем устройство с параметром `main: yes`
+
+Для синхронизации часов:
+
+```bash
+sudo timedatectl set-ntp true
+```
 
 Узнать какой датчик отвечает за температуру процессора модуля `temperature`:
 
@@ -313,7 +336,6 @@ cat /sys/class/thermal/thermal_zone*/type
 - `cat`: выводит тип каждого `thermal_zone` по порядку номеров
 - к примеру `cat` вывел `acpitz x86_pkg_temp`, значит датчик отвечающий за температуру процессора `thermal_zone1`, а не `thermal_zone0`.
 - вводим итоговую цифру в модуль
-
 
 ```bash
 nano ~/.config/waybar/style.css
@@ -374,6 +396,7 @@ window#waybar {
 #temperature,
 #network,
 #language,
+#bluetooth,
 #memory,
 #pulseaudio {
     border-right: 1px solid rgba(23, 147, 209, .25);
@@ -389,9 +412,10 @@ window#waybar {
     padding-right: 11px;
 }
 
-#network.disconnected {
-    color: #a0a0a0;
-    
+#network.disconnected,
+#bluetooth.off,
+#pulseaudio.muted {
+    color: #a0a0a0;   
 }
 
 #clock.date {

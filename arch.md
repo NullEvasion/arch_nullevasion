@@ -2,7 +2,7 @@
 # #######################################################################################
 #                                                                                       #
 #   Arch Linux                                                                          #
-#   Kernel: 7.2.6                                                                       #
+#   Kernel: 7.3.5                                                                       #
 #                                                                                       #
 # #######################################################################################
 ```
@@ -126,6 +126,7 @@ rm -rf yay
 - `throne-bin`: прокси клиент.
 - `protonup-qt`: для windows игр.
 - `protontricks`: для старых windows игр.
+- `cassette-bin`: для Яндекс Музыки.
 
 Пакеты pacman:
 
@@ -157,6 +158,7 @@ rm -rf yay
 - `cups cups-filters ghostscript gsfonts sane simple-scan qpdf`: для принтеров.
 - `upower`: для вывода информации о батарее ноутбука.
 - `winetricks mesa-utils lib32-nvidia-utils lib32-mesa-utils`: для запуска старых игр.
+- `bluetui bluez bluez-utils`: bluetooth.
 
 ## Шрифты
 
@@ -611,5 +613,12 @@ gs -sDEVICE=pdfwrite -dCompatibilityLevel=1.4 -dPDFSETTINGS=/ebook -dNOPAUSE -dQ
 ```
 
 - сжимает `part-1.pdf` с оптимальным качеством и сохраняет как `compressed_part-1.pdf`
+
+## Bluetooth
+
+```bash
+sudo systemctl enable --now bluetooth.service
+```
+- автозапуск `Bluetooth`.
 
 ---
