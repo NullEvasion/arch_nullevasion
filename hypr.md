@@ -14,21 +14,23 @@ sudo pacman -S \
     hyprland hyprshot kitty waybar \
     wofi mako hyprpolkitagent pipewire wireplumber \
     qt6-wayland xdg-desktop-portal-hyprland \
-    xdg-desktop-portal-gtk
+    xdg-desktop-portal-gtk phonto hyprlock
 ```
 
-`hyprland`: динамический тайлинговый Wayland-композитор
-`hyprshot`: утилита для создания скриншотов
-`kitty`: быстрый терминал с поддержкой GPU-ускорения
-`waybar`: настраиваемая статус-панель сверху или снизу экрана
-`wofi`: меню запуска приложений (лаунчер) и поиск
-`mako`: легковесный сервер всплывающих уведомлений
-`hyprpolkitagent`: агент PolicyKit для запроса прав администратора
-`pipewire`: современный движок для работы со звуком и видеопотоками
-`wireplumber`: сессионный менеджер для управления звуковыми устройствами в PipeWire
-`qt6-wayland`: поддержка нативного запуска современных QT6-приложений в Wayland
-`xdg-desktop-portal-hyprland`: интеграция Hyprland с системой (шаринг экрана, открытие файлов)
-`xdg-desktop-portal-gtk`: fallback-портал для корректной работы GTK-приложений (темы оформления, диалоговые окна)
+- `hyprland`: динамический тайлинговый Wayland-композитор
+- `hyprshot`: утилита для создания скриншотов
+- `kitty`: быстрый терминал с поддержкой GPU-ускорения
+- `waybar`: настраиваемая статус-панель сверху или снизу экрана
+- `wofi`: меню запуска приложений (лаунчер) и поиск
+- `mako`: легковесный сервер всплывающих уведомлений
+- `hyprpolkitagent`: агент PolicyKit для запроса прав администратора
+- `pipewire`: современный движок для работы со звуком и видеопотоками
+- `wireplumber`: сессионный менеджер для управления звуковыми устройствами в PipeWire
+- `qt6-wayland`: поддержка нативного запуска современных QT6-приложений в Wayland
+- `xdg-desktop-portal-hyprland`: интеграция Hyprland с системой (шаринг экрана, открытие файлов)
+- `xdg-desktop-portal-gtk`: fallback-портал для корректной работы GTK-приложений (темы оформления, диалоговые окна)
+- `phonto`: минималистичный шрифт и оформление текста для терминала
+- `hyprlock`: экран блокировки для Hyprland с поддержкой настройки внешнего вида
 
 ---
 
@@ -100,6 +102,7 @@ hl.bind(mod .. " + up", hl.dsp.focus({ direction = "up" }))
 hl.bind(mod .. " + left", hl.dsp.focus({ direction = "left" }))
 hl.bind(mod .. " + down", hl.dsp.focus({ direction = "down" }))
 hl.bind(mod .. " + right", hl.dsp.focus({ direction = "right" }))
+hl.bind(mod .. " + L", hl.dsp.exec_cmd("bash ~/.config/hypr/lock-matrix.sh"))
 
 -- Force-kill active window (SIGKILL)
 hl.bind(mod .. " + SHIFT + C", hl.dsp.window.kill())
@@ -197,8 +200,13 @@ hl.layer_rule({
     blur = true,
     ignore_alpha = 0.2,
 })
+
+hl.layer_rule({
+    match = { namespace = "^phonto$"},
+    above_lock = 1,
+})
 ```
-Параметры `hl.env` для Nvidia нужны такие:
+Параметры `hl.env`, для Nvidia, нужны такие:
 
 ```lua
 hl.env("LIBVA_DRIVER_NAME", "nvidia")
@@ -212,6 +220,143 @@ hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
 
 ```bash
 hyprctl monitors
+```
+
+## Hyprlock
+
+Прописываем конфигурации для эффектного заблокированного экрана:
+
+```bash
+nano ~/.config/hypr/hyprlock.conf
+```
+
+```ini
+background {
+	monitor =
+	path =
+	color = rgba(0, 0, 0, 1.0)
+}
+
+general {
+	hide_cursor = true
+}
+```
+
+```bash
+nano ~/.config/hypr/matrix-binary.glsl
+```
+
+```glsl
+float hash1(float n) {
+    return fract(sin(n) * 43758.5453123);
+}
+
+float hash2(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+}
+
+int digitRow(int digit, int row) {
+    if (digit == 0) {
+        if (row == 0 || row == 6) return 14;
+        return 17;
+    }
+
+    if (row == 0) return 4;
+    if (row == 1) return 12;
+    if (row == 6) return 14;
+    return 4;
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+    const float CELL_W = 13.0;
+    const float CELL_H = 19.0;
+
+    vec2 cell = floor(vec2(
+        fragCoord.x / CELL_W,
+        (iResolution.y - fragCoord.y) / CELL_H
+    ));
+
+    float column = cell.x;
+    float row = cell.y;
+    float rows = ceil(iResolution.y / CELL_H);
+
+    float trail = mix(9.0, 24.0, hash1(column * 11.3 + 2.7));
+    float speed = mix(5.0, 13.0, hash1(column * 7.1 + 4.9));
+
+    float period = rows + 2.0 * trail;
+
+    float head = mod(
+        iTime * speed + hash1(column * 17.0 + 3.0) * period,
+        period
+    ) - trail;
+
+    float behind = head - row;
+
+    vec3 color = vec3(0.0);
+    float alpha = 0.0;
+
+    bool streamEnabled = hash1(column * 5.31 + 20.0) > 0.12;
+
+    if (streamEnabled && behind >= 0.0 && behind < trail) {
+        vec2 local = vec2(
+            fract(fragCoord.x / CELL_W),
+            fract((iResolution.y - fragCoord.y) / CELL_H)
+        );
+
+        vec2 uv = (local - vec2(0.12, 0.07)) / vec2(0.76, 0.86);
+
+        if (uv.x >= 0.0 && uv.x < 1.0 &&
+            uv.y >= 0.0 && uv.y < 1.0) {
+
+            int gx = int(floor(uv.x * 5.0));
+            int gy = int(floor(uv.y * 7.0));
+
+            int digit = int(floor(
+                hash2(cell + vec2(31.0, 17.0)) * 2.0
+            ));
+
+            int bit = (digitRow(digit, gy) >> (4 - gx)) & 1;
+
+            if (bit == 1) {
+                float fade = 1.0 - smoothstep(0.0, trail, behind);
+                float headGlow = 1.0 - smoothstep(0.0, 1.2, behind);
+
+                vec3 archBlue = vec3(0.0902, 0.5765, 0.8196);
+
+                vec3 tailColor = archBlue * (0.25 + 0.75 * fade);
+                vec3 headColor = archBlue;
+
+                color = mix(tailColor, headColor, headGlow);
+
+                alpha = 1.0;
+            }
+        }
+    }
+
+    fragColor = vec4(color, alpha);
+}
+```
+
+```bash
+nano ~/.config/hypr/lock-matrix.sh
+```
+
+```sh
+PHONTO="$HOME/src/phonto/target/release/phonto"
+SHADER="$HOME/.config/hypr/matrix-binary.glsl"
+
+"$PHONTO" "$SHADER" --layer overlay &
+rain_pid=$!
+
+cleanup() {
+	kill "$rain_pid" 2>/dev/null || true
+	wait "$rain_pid" 2>/dev/null || true
+}
+
+trap cleanup EXIT
+
+sleep 0.3
+hyprlock
 ```
 
 ## Waybar
@@ -295,7 +440,7 @@ nano ~/.config/waybar/config.jsonc
         "format-disconnected": "󰖟",
         "tooltip": true,
         "tooltip-format": "{ifname}\n{ipaddr}",
-	"on-click": "bash -c 'if [ \"$(nmcli networking)\" = \"enabled\" ]; then nmcli networking off; else nmcli networking on; fi'"
+	    "on-click": "bash -c 'if [ \"$(nmcli networking)\" = \"enabled\" ]; then nmcli networking off; else nmcli networking on; fi'"
     },
 
     "bluetooth": {
