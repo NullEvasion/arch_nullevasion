@@ -14,23 +14,24 @@ sudo pacman -S \
     hyprland hyprshot kitty waybar \
     wofi mako hyprpolkitagent pipewire wireplumber \
     qt6-wayland xdg-desktop-portal-hyprland \
-    xdg-desktop-portal-gtk phonto hyprlock
+    xdg-desktop-portal-gtk phonto hyprlock jq
 ```
 
-- `hyprland`: динамический тайлинговый Wayland-композитор
-- `hyprshot`: утилита для создания скриншотов
-- `kitty`: быстрый терминал с поддержкой GPU-ускорения
-- `waybar`: настраиваемая статус-панель сверху или снизу экрана
-- `wofi`: меню запуска приложений (лаунчер) и поиск
-- `mako`: легковесный сервер всплывающих уведомлений
-- `hyprpolkitagent`: агент PolicyKit для запроса прав администратора
-- `pipewire`: современный движок для работы со звуком и видеопотоками
-- `wireplumber`: сессионный менеджер для управления звуковыми устройствами в PipeWire
-- `qt6-wayland`: поддержка нативного запуска современных QT6-приложений в Wayland
-- `xdg-desktop-portal-hyprland`: интеграция Hyprland с системой (шаринг экрана, открытие файлов)
-- `xdg-desktop-portal-gtk`: fallback-портал для корректной работы GTK-приложений (темы оформления, диалоговые окна)
-- `phonto`: минималистичный шрифт и оформление текста для терминала
-- `hyprlock`: экран блокировки для Hyprland с поддержкой настройки внешнего вида
+- `hyprland`: динамический тайлинговый Wayland-композитор.
+- `hyprshot`: утилита для создания скриншотов.
+- `kitty`: быстрый терминал с поддержкой GPU-ускорения.
+- `waybar`: настраиваемая статус-панель сверху или снизу экрана.
+- `wofi`: меню запуска приложений (лаунчер) и поиск.
+- `mako`: легковесный сервер всплывающих уведомлений.
+- `hyprpolkitagent`: агент PolicyKit для запроса прав администратора.
+- `pipewire`: современный движок для работы со звуком и видеопотоками.
+- `wireplumber`: сессионный менеджер для управления звуковыми устройствами в PipeWire.
+- `qt6-wayland`: поддержка нативного запуска современных QT6-приложений в Wayland.
+- `xdg-desktop-portal-hyprland`: интеграция Hyprland с системой (шаринг экрана, открытие файлов).
+- `xdg-desktop-portal-gtk`: fallback-портал для корректной работы GTK-приложений (темы оформления, диалоговые окна).
+- `phonto`: минималистичный шрифт и оформление текста для терминала.
+- `hyprlock`: экран блокировки для Hyprland с поддержкой настройки внешнего вида.
+- `jq`: для обработки, фильтрации и преобразования данных в формате JSON.
 
 ---
 
@@ -375,7 +376,7 @@ nano ~/.config/waybar/config.jsonc
     "spacing": 4,
     "modules-left": ["hyprland/workspaces"],
     "modules-center": ["clock", "clock#date"],
-    "modules-right": ["cpu", "memory", "temperature", "pulseaudio", "bluetooth", "network", "hyprland/language", "tray"],
+    "modules-right": ["cpu", "memory", "temperature", "pulseaudio", "bluetooth", "network", "custom/kb-indicator", "tray"],
 
     "hyprland/workspaces": {
         "disable-scroll": true,
@@ -401,12 +402,12 @@ nano ~/.config/waybar/config.jsonc
         "spacing": 8
     },
 
-    "hyprland/language": {
-        "format": "{}",
-        "format-en": "EN",
-        "format-ru": "RU",
-        "keyboard-name": "sino-wealth",
-        "on-click": "hyprctl switchxkblayout sino-wealth next"
+    "custom/kb-indicator": {
+    "exec": "~/.config/waybar/kb-indicator.sh",
+    "return-type": "json",
+    "tooltip": false,
+    "interval": 0.5,
+    "on-click": "hyprctl switchxkblayout sino-wealth next"
     },
 
     "memory": {
@@ -482,6 +483,8 @@ cat /sys/class/thermal/thermal_zone*/type
 - к примеру `cat` вывел `acpitz x86_pkg_temp`, значит датчик отвечающий за температуру процессора `thermal_zone1`, а не `thermal_zone0`.
 - вводим итоговую цифру в модуль
 
+Редактируем внешний вид waybar:
+
 ```bash
 nano ~/.config/waybar/style.css
 ```
@@ -540,7 +543,7 @@ window#waybar {
 #cpu,
 #temperature,
 #network,
-#language,
+#custom-kb-indicator,
 #bluetooth,
 #memory,
 #pulseaudio {
@@ -574,6 +577,58 @@ window#waybar {
     padding-right: 0;
     margin-right: 0;
 }
+```
+
+Создаём скрипт для улучшенного индикатора раскладки клавиатуры:
+
+```bash
+nano ~/.config/waybar/kb-indicator.sh
+```
+
+```sh
+#!/usr/bin/env bash
+
+KB_NAME="sino-wealth"
+
+devices=$(hyprctl devices -j 2>/dev/null)
+
+kb=$(jq -c --arg name "$KB_NAME" '
+    (.keyboards // []) as $kbs
+    | ([ $kbs[]? | select(.name == $name) ][0]
+       // [ $kbs[]? | select(.main == true) ][0]
+       // $kbs[0]
+       // {})
+' <<< "$devices" 2>/dev/null)
+
+if [[ -z "$kb" || "$kb" == "{}" ]]; then
+    echo '{"text":"??"}'
+    exit 0
+fi
+
+layout=$(jq -r '.active_layout_index // -1' <<< "$kb")
+caps=$(jq -r '.capsLock // false' <<< "$kb")
+actual_name=$(jq -r '.name // "unknown"' <<< "$kb")
+
+case "$layout" in
+    0) lang="en"; language="English (US)" ;;
+    1) lang="ru"; language="Russian" ;;
+    *) lang="??"; language="Unknown layout" ;;
+esac
+
+if [[ "$caps" == "true" ]]; then
+    text="${lang^^}"
+    caps_status="ON"
+    css_class="caps-on"
+else
+    text="$lang"
+    caps_status="OFF"
+    css_class="caps-off"
+fi
+
+jq -cn \
+    --arg text "$text" \
+    --arg class "$css_class" \
+    '{text: $text, class: $class}'
 ```
 
 ## Обои для рабочего стола
