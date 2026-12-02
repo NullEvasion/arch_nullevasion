@@ -225,7 +225,7 @@ hyprctl monitors
 
 ## Hyprlock
 
-Прописываем конфигурации для эффектного заблокированного экрана:
+Прописываем правила для `hyprlock`:
 
 ```bash
 nano ~/.config/hypr/hyprlock.conf
@@ -242,6 +242,8 @@ general {
 	hide_cursor = true
 }
 ```
+
+Создаём конфигурацию генерации фона заблокированного экрана:
 
 ```bash
 nano ~/.config/hypr/matrix-binary.glsl
@@ -338,6 +340,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 }
 ```
 
+Создаём скрипт для запуска анимированного фона и блокировки экрана:
+
 ```bash
 nano ~/.config/hypr/lock-matrix.sh
 ```
@@ -383,17 +387,19 @@ nano ~/.config/waybar/config.jsonc
         "all-outputs": true,
         "format": "{name}",
         "on-click": "activate",
-	"tooltip": false
+	    "tooltip": false
     },
 
     "clock": {
         "interval": 1,
-	"timezone": "Europe/Moscow",
+	    "timezone": "Europe/Moscow",
         "format": "{:%H:%M:%S}",
         "tooltip": false
     },
 
     "clock#date": {
+        "interval": 1,
+        "timezone": "Europe/Moscow",
         "format": "{:%d·%m·%Y}",
         "tooltip": false
     },
@@ -403,23 +409,23 @@ nano ~/.config/waybar/config.jsonc
     },
 
     "custom/kb-indicator": {
-    "exec": "~/.config/waybar/kb-indicator.sh",
-    "return-type": "json",
-    "tooltip": false,
-    "interval": 0.5,
-    "on-click": "hyprctl switchxkblayout sino-wealth next"
+        "exec": "~/.config/waybar/kb-indicator.sh",
+        "return-type": "json",
+        "tooltip": false,
+        "interval": 0.5,
+        "on-click": "hyprctl switchxkblayout current next"
     },
 
     "memory": {
         "interval": 1,
         "format": "{used:4.1f}/{total:0.0f}G 󰾆",
-	"tooltip": false
+	    "tooltip": false
     },
 
     "temperature": {
         "thermal-zone": 0,
         "format": "{temperatureC}°C ",
-	"tooltip": false
+	    "tooltip": false
     },
 
     "cpu": {
@@ -456,14 +462,6 @@ nano ~/.config/waybar/config.jsonc
 }
 ```
 
-Чтобы узнать название клавиатуры для модуля `hyprland/language`:
-
-```bash
-hyprctl devices
-```
-
-- ищем устройство с параметром `main: yes`
-
 Для синхронизации часов:
 
 ```bash
@@ -473,15 +471,15 @@ sudo timedatectl set-ntp true
 Узнать какой датчик отвечает за температуру процессора модуля `temperature`:
 
 ```bash
-ls /sys/class/thermal/
-
-cat /sys/class/thermal/thermal_zone*/type
+for zone in /sys/class/thermal/thermal_zone*; do
+    [[ -f "$zone/type" ]] || continue
+    printf '%s: ' "${zone##*/}"
+    cat "$zone/type"
+done
 ```
 
-- `ls`: выводит список датчиков, нас интересуют названия `thermal_zone` с номерами
-- `cat`: выводит тип каждого `thermal_zone` по порядку номеров
-- к примеру `cat` вывел `acpitz x86_pkg_temp`, значит датчик отвечающий за температуру процессора `thermal_zone1`, а не `thermal_zone0`.
-- вводим итоговую цифру в модуль
+При выводе, напротив `x86_pkg_temp`, будет указан `thermal_zone` с номером на конце.
+Указываем этот номер в модуле `temperature`.
 
 Редактируем внешний вид waybar:
 
@@ -556,10 +554,6 @@ window#waybar {
     padding-right: 15px;
 }
 
-#language {
-    padding-right: 11px;
-}
-
 #network.disconnected,
 #bluetooth.off,
 #pulseaudio.muted {
@@ -588,40 +582,39 @@ nano ~/.config/waybar/kb-indicator.sh
 ```sh
 #!/usr/bin/env bash
 
-KB_NAME="sino-wealth"
-
 devices=$(hyprctl devices -j 2>/dev/null)
 
-kb=$(jq -c --arg name "$KB_NAME" '
+if [[ -z "$devices" ]]; then
+    echo '{"text":"??"}'
+    exit 0
+fi
+
+kb=$(jq -c '
     (.keyboards // []) as $kbs
-    | ([ $kbs[]? | select(.name == $name) ][0]
-       // [ $kbs[]? | select(.main == true) ][0]
+    | ([ $kbs[]? | select(.main == true) ][0]
        // $kbs[0]
        // {})
-' <<< "$devices" 2>/dev/null)
+' <<< "$devices")
 
 if [[ -z "$kb" || "$kb" == "{}" ]]; then
     echo '{"text":"??"}'
     exit 0
 fi
 
-layout=$(jq -r '.active_layout_index // -1' <<< "$kb")
+keymap=$(jq -r '.active_keymap // "unknown"' <<< "$kb")
 caps=$(jq -r '.capsLock // false' <<< "$kb")
-actual_name=$(jq -r '.name // "unknown"' <<< "$kb")
 
-case "$layout" in
-    0) lang="en"; language="English (US)" ;;
-    1) lang="ru"; language="Russian" ;;
-    *) lang="??"; language="Unknown layout" ;;
+case "$keymap" in
+    *English*) lang="en" ;;
+    *Russian*) lang="ru" ;;
+    *) lang="??" ;;
 esac
 
 if [[ "$caps" == "true" ]]; then
     text="${lang^^}"
-    caps_status="ON"
     css_class="caps-on"
 else
     text="$lang"
-    caps_status="OFF"
     css_class="caps-off"
 fi
 
@@ -629,6 +622,12 @@ jq -cn \
     --arg text "$text" \
     --arg class "$css_class" \
     '{text: $text, class: $class}'
+```
+
+Выдаём скрипту права на исполнение:
+
+```bash
+chmod +x ~/.config/waybar/kb-indicator.sh
 ```
 
 ## Обои для рабочего стола
