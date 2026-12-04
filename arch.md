@@ -2,7 +2,7 @@
 # #######################################################################################
 #                                                                                       #
 #   Arch Linux                                                                          #
-#   Kernel: 7.3.5                                                                       #
+#   Kernel: 7.3.6                                                                       #
 #                                                                                       #
 # #######################################################################################
 ```
@@ -58,7 +58,6 @@ ping archlinux.org
 ```bash
 sudo nano /etc/sysctl.d/99-custom.conf
 ```
-
 
 ```ini
 net.ipv6.conf.all.disable_ipv6 = 1
@@ -459,29 +458,30 @@ sudo chown root:root /opt/Throne/ThroneCore
 sudo chmod u+s /opt/Throne/ThroneCore
 ```
 
-В настройках Маршрутизации, во вкладке Маршрут, вводим такую схему, чтобы прокси работал по правилам:
+В `Настройки маршрутизации`, заходим в профиль `Default` и настраиваем такую схему, чтобы прокси работал по правилам:
 
 - `Outbound по умолчанию`: direct
-- `Напрямую`: пусто
+- `Напрямую`: —
+- `Блокировать`: —
+- `Warp-bypass`: —
 - `Прокси`:
 
 ```ini
-domain:mod.io
 domain:ntc.rkn.quest
 suffix:jsdelivr.net
 suffix:wallhere.com
+ruleset:geosite-discord
 ruleset:geosite-youtube
 ruleset:geosite-google-gemini
 ruleset:geosite-openai
 ruleset:geosite-telegram
 ruleset:geosite-twitter
 ruleset:geosite-instagram
+ruleset:geosite-whatsapp
 ruleset:geosite-intel
 ruleset:geosite-rutracker
-ruleset:geosite-discord
+ruleset:geosite-github
 ```
-
-`Блокировать`: пусто
 
 - в `Прокси` привёл примеры доменов.
 - таким образом прокси клиент будет прогонять через себя данные домены, а остальные будет отправлять мимо.
@@ -596,7 +596,7 @@ mount /dev/nvme0n1p1 /mnt/boot
 sudo timeshift --restore
 ```
 
-## Принтеры
+## Документы
 
 Чтобы отделить определённые страницы в файле `.pdf`:
 
@@ -620,5 +620,18 @@ gs -sDEVICE=pdfwrite -dCompatibilityLevel=1.4 -dPDFSETTINGS=/ebook -dNOPAUSE -dQ
 sudo systemctl enable --now bluetooth.service
 ```
 - автозапуск `Bluetooth`.
+
+## Timedatectl
+
+Если нужно поменять время в системе:
+
+```bash
+timedatectl list-timezones
+
+sudo timedatectl set-timezone Eurone/Moscow
+```
+
+- `list-timezones`: список доступных временных зон.
+- `set-timezone`: установка нужной временной зоны.
 
 ---
