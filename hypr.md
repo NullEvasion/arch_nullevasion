@@ -94,6 +94,8 @@ hl.bind(mod .. " + R", hl.dsp.exec_cmd("wofi --show drun --normal-window --style
 -- Workspaces 1-6
 for i = 1, 6 do
     hl.bind(mod .. " + " .. i, hl.dsp.focus({ workspace = i }))
+    hl.bind(mod .. " + SHIFT +" .. i,
+        hl.dsp.window.move({ workspace = i, follow = true }))
 end
 
 -- Window actions and focus

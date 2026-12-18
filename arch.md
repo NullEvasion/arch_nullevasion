@@ -145,7 +145,7 @@ rm -rf yay
 - `nmap`: для скана сети активные IP-адреса.
 - `unarchiver`: предпросмотр архивов.
 - `gvfs`: для работы с USB, корзиной и т.д. для файловых менеджеров.
-- `gvfs-mtp android-tools`: для работы с Android по USB.
+- `gvfs-mtp android-tools usbutils android-udev binutils cpio gzip xz zstd inetutils dtc`: для работы с Android по USB.
 - `gvfs-afc`: для работы с iPhone по USB.
 - `tumbler`: генерирует миниатюры изображений и видео.
 - `ffmpegthumbnailer`: делает превью видео.
