@@ -37,7 +37,7 @@ pacman -Syu && reboot
 ```bash
 curl -fsSL https://raw.githubusercontent.com/NullEvasion/arch_nullevasion/refs/heads/main/null.sh -o /tmp/null.sh
 
-bash /tmp/null.sh
+bash /tmp/null.sh && source ~/.bashrc
 ```
 
 - во время установки `null.sh` попросит вставить публичный SSH-ключ.

@@ -31,6 +31,7 @@ pacman -S --needed --noconfirm \
     htop \
     rsync \
     smartmontools \
+    pacman-contrib \
     reflector
 
 systemctl enable --now NetworkManager
