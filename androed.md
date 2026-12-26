@@ -8,7 +8,7 @@
 Качаем пакеты от [FossifyOrg](https://github.com/orgs/FossifyOrg):
 - `Calculator Gallery File-Manager Calendar Clock Documents Phone Keyboard Camera Contacts Messages`.
 
-Также можно скачать приче пакеты для удобства:
+Также можно скачать прочие пакеты для удобства:
 
 - [Binary Eye](https://github.com/markusfisch/BinaryEye): скан QR-кодов и Штрих-кодов.
 - [Aegis](https://github.com/beemdevelopment/Aegis): менеджер двухфакторной аутентификации с локальным зашифрованным хранилищем секретов.
