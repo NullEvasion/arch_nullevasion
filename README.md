@@ -6,6 +6,7 @@
 
 ## Содержание
 
+- [Android: настройка и очистка Cubot KINGKONG MINI 4](androed.md)
 - [Arch Linux](arch.md)
 - [Создание сервера из ноутбука](arch_server.md)
 - [Установка Arch Linux с LUKS на кибердеку](chuwi.md)
@@ -23,6 +24,7 @@
 arch_nullevasion/
 
 ├── README.md
+├── androed.md
 ├── arch.md
 ├── arch_server.md
 ├── chuwi.md
