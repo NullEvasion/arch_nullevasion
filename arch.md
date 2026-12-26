@@ -690,7 +690,7 @@ sudo freshclam
 Проверка диска на вирусы:
 
 ```bash
-clamscan --recursive --infected --log="$HOME/clamav-transcend.log" '/run/media/ИМЯ_ПОЛЬЗОВАТЕЛЯ/Transcend'
+clamscan --recursive --infected '/run/media/ИМЯ_ПОЛЬЗОВАТЕЛЯ/НАЗВАНИЕ_ДИСКА'
 ```
 
 Безопасное монтирование раздела, для просмотра:
