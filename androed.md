@@ -1,19 +1,25 @@
+```ini
 # #######################################################################################
 #                                                                                       #
 #   Android phone                                                                       #
 #   Device: CUBOT KINGKONG MINI 4                                                       #
 #                                                                                       #
 # #######################################################################################
+```
 
-Качаем пакеты от [FossifyOrg](https://github.com/orgs/FossifyOrg):
+# Установка пакетов
+
+Устанавливаем пакеты от [FossifyOrg](https://github.com/orgs/FossifyOrg):
 - `Calculator Gallery File-Manager Calendar Clock Documents Phone Keyboard Camera Contacts Messages`.
 
 Также можно скачать прочие пакеты для удобства:
 
-- [Binary Eye](https://github.com/markusfisch/BinaryEye): скан QR-кодов и Штрих-кодов.
+- [Binary Eye](https://github.com/markusfisch/BinaryEye): скан QR-кодов и штрихкодов.
 - [Aegis](https://github.com/beemdevelopment/Aegis): менеджер двухфакторной аутентификации с локальным зашифрованным хранилищем секретов.
 - [Markor](https://github.com/gsantner/markor): удобный блокнот.
 - [Catima](https://github.com/CatimaLoyalty): кошелёк для карт.
+
+# Сбор информации
 
 Подключаем телефон и проверяем его видимость в системе:
 
@@ -65,6 +71,8 @@ adb shell pm list packages -d -f -i \
   > ~/android-audit/packages-disabled.txt
 ```
 
+# Переназначение ролей
+
 Назначаем звонилку, SMS и клавиатуру непосредственно через `Android Role Manager`:
 
 ```bash
@@ -75,7 +83,9 @@ adb shell cmd role add-role-holder --user 0 android.app.role.SMS org.fossify.mes
 adb shell ime set org.fossify.keyboard/.services.SimpleKeyboardIME
 ```
 
-Удаляем мусор:
+# Чистка
+
+Удаляем ненужные пакеты:
 
 ```bash
 installed="$(adb shell pm list packages --user 0 | tr -d '\r')"
